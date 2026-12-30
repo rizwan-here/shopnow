@@ -21,3 +21,6 @@
 - Rate limiting is in-memory (single instance). Use Redis/Upstash if you scale out.
 - `orders/lookup` still lets anyone with a phone/email list that customer's order numbers/status (needed for the "My orders" feature). Add an OTP/magic-link step to fully close it.
 - Promote CSP from Report-Only to enforced after checking the browser console.
+
+## Open item (found by CI audit)
+- `npm audit` reports a critical advisory in the MongoDB Node.js driver (SRV validation / timeout handling). The fix requires **Mongoose 9** (major upgrade). Plan it as its own PR with testing on staging; Next 16 would also clear the remaining PostCSS finding.
