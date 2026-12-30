@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# A newer push to the same branch/PR cancels the older, now-pointless run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Lint & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20 # same as NODE_VERSION in render.yaml
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+        env:
+          # Placeholders: the build only needs these to exist. Real secrets are never used in CI.
+          MONGODB_URI: mongodb://localhost:27017/ci-placeholder
+          AUTH_SECRET: ci-placeholder-secret
+          NEXT_TELEMETRY_DISABLED: 1
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      # Informational for now: reports CRITICAL advisories without blocking merges.
+      # Remove `continue-on-error` once the Mongoose 9 upgrade (see SECURITY_FIXES.md) is done.
+      - run: npm audit --audit-level=critical
+        continue-on-error: true
